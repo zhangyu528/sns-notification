@@ -1,0 +1,40 @@
+name: 'Feishu SNS Notification'
+description: 'Send rich interactive card notifications to Feishu via Webhook'
+author: 'Aiden'
+inputs:
+  feishu_webhook:
+    description: 'The Feishu Webhook URL'
+    required: true
+  commit_message:
+    description: 'Optional commit message to override'
+    required: false
+    default: ${{ github.event.head_commit.message }}
+  color:
+    description: 'Card header color (green, red, orange, blue, wathet, yellow, grey)'
+    required: false
+    default: 'green'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Build Payload
+      shell: bash
+      env:
+        FEISHU_WEBHOOK: ${{ inputs.feishu_webhook }}
+        COMMIT_MESSAGE: ${{ inputs.commit_message }}
+        CARD_COLOR: ${{ inputs.color }}
+        # Expose standard GitHub env vars for the script
+        REPOSITORY: ${{ github.repository }}
+        EVENT_NAME: ${{ github.event_name }}
+        ACTOR: ${{ github.actor }}
+        REF_NAME: ${{ github.ref_name }}
+        CURRENT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        WORKFLOW_NAME: ${{ github.workflow }}
+        COMMIT_SHA: ${{ github.sha }}
+      run: bash ${{ github.action_path }}/pipelines/notifications/build-feishu-payload.sh
+
+    - name: Send Notification
+      shell: bash
+      env:
+        FEISHU_WEBHOOK: ${{ inputs.feishu_webhook }}
+      run: bash ${{ github.action_path }}/pipelines/notifications/send-feishu-notification.sh
